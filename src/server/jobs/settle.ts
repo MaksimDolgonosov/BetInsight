@@ -12,7 +12,7 @@ import { runJob, type JobOutcome } from "@/server/jobs/runner";
 const payloadSchema = z.object({
   sportKey: z.string().regex(/^[a-z0-9_]{3,80}$/),
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  purpose: z.enum(["opening", "closing", "retry"]),
+  purpose: z.enum(["opening", "closing", "retry", "midday"]),
 });
 
 export async function runSettle(payload: unknown, now = new Date()): Promise<JobOutcome> {

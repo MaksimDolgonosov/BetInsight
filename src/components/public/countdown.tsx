@@ -4,7 +4,7 @@ import { Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function Countdown({ at, started }: { at: string; started: string }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -13,11 +13,11 @@ export function Countdown({ at, started }: { at: string; started: string }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const urgent = new Date(at).getTime() - now < 12 * 60 * 60 * 1000;
+  const urgent = now != null && new Date(at).getTime() - now < 12 * 60 * 60 * 1000;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[14px] font-semibold ${urgent ? "text-[var(--bi-accent)]" : "text-[var(--bi-text-2)]"}`}>
+    <span className={`inline-flex min-w-[4.5rem] items-center gap-1.5 text-[14px] font-semibold tabular-nums ${urgent ? "text-[var(--bi-accent)]" : "text-[var(--bi-text-2)]"}`}>
       <Timer className="size-3.5" />
-      {remaining(at, started, now)}
+      {now == null ? "\u2014" : remaining(at, started, now)}
     </span>
   );
 }

@@ -157,6 +157,7 @@
       "units": "{value} ед.",
       "ciShort": "ДИ 95%: {low}–{high}",
       "forecastsCount": "{count} прогнозов",
+      "countBreakdown": "Всего {count}; в % и ROI учтено {decided} (без возвратов и ожидающих: {rest})",
       "candidatesCount": "{count} кандидатов",
       "eventsCount": "{count} событий",
       "priceRange": "диапазон {min}–{max}",

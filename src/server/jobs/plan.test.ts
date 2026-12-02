@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CreditCoverage } from "@/server/budget/coverage";
 import { claimDecision } from "@/server/jobs/claim";
-import { absentScoreIds, planDay } from "@/server/jobs/plan";
+import { absentScoreIds, planDay, scoreRefreshCalls } from "@/server/jobs/plan";
 import { isoWeekKey, mskDate } from "@/server/jobs/time";
 import { mapScores, mapTrackedSports } from "@/server/integrations/odds-api/schema";
 import { LEAGUE_CATALOG } from "@/server/domain/settings";
@@ -89,6 +89,28 @@ describe("data job plan", () => {
         day: "2026-11-08",
         purpose: "retry",
         notBefore: now,
+      },
+    ]);
+  });
+
+  it("queues a separate midday scores request only for leagues with an unsettled match", () => {
+    const afternoon = new Date("2026-12-02T10:00:00.000Z");
+    const calls = scoreRefreshCalls({
+      now: afternoon,
+      leagues: [{ key: "icehockey_nhl" }, { key: "basketball_nba" }],
+      events: [
+        { sportKey: "icehockey_nhl", commenceTime: "2026-12-02T03:09:00.000Z", status: "scheduled" },
+        { sportKey: "basketball_nba", commenceTime: "2026-12-02T02:10:00.000Z", status: "completed" },
+      ],
+    });
+
+    expect(calls).toEqual([
+      {
+        job: "fetch-scores",
+        sportKey: "icehockey_nhl",
+        day: "2026-12-02",
+        purpose: "midday",
+        notBefore: afternoon,
       },
     ]);
   });

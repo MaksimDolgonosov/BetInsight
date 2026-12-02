@@ -13,7 +13,7 @@ import { scheduleModelFollowups } from "@/server/jobs/ai";
 import { refreshPublicBoard } from "@/server/stats/refresh";
 import { evaluateLeague } from "@/server/jobs/evaluate";
 import { JobInputError } from "@/server/jobs/errors";
-import { oddsRequestCost, planDay, scoresRequestCost } from "@/server/jobs/plan";
+import { oddsRequestCost, planDay, scoreRefreshCalls, scoresRequestCost } from "@/server/jobs/plan";
 import {
   budgetAllows,
   enabledLeagues,
@@ -39,7 +39,7 @@ const SCORE_DAYS_FROM = 3;
 const paidSchema = z.object({
   sportKey: z.string().regex(/^[a-z0-9_]{3,80}$/),
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  purpose: z.enum(["opening", "closing", "retry", "prestart"]),
+  purpose: z.enum(["opening", "closing", "retry", "prestart", "midday"]),
   markets: z.array(z.enum(MARKETS)).optional(),
 });
 
@@ -117,6 +117,7 @@ export async function runPlanDay(payload: unknown, now: Date): Promise<JobOutcom
       const settings = await getAdminStore().getSettings();
       const stored = await listPlanEvents();
       const coverage = await creditCoverage(settings, stored, now);
+      const schedules = await registerSchedules();
       const calls = planDay({
         now,
         leagues,
@@ -144,8 +145,42 @@ export async function runPlanDay(payload: unknown, now: Date): Promise<JobOutcom
       }
       return {
         status: "done",
-        detail: { calls: calls.length },
+        detail: { calls: calls.length, schedules },
       };
+    },
+  });
+}
+
+export async function runRefreshScores(payload: unknown, now: Date): Promise<JobOutcome> {
+  return runJob({
+    job: "refresh-scores",
+    idempotencyKey: `refresh-scores:${mskDate(now)}`,
+    payload,
+    now,
+    work: async () => {
+      const leagues = await enabledLeagues();
+      const stored = await listPlanEvents();
+      const calls = scoreRefreshCalls({
+        now,
+        leagues,
+        events: stored.map((event) => ({
+          sportKey: event.sportKey,
+          commenceTime: event.commenceTime.toISOString(),
+          status: event.status,
+        })),
+      });
+      for (const call of calls) {
+        const queued = await enqueueJob(
+          call.job,
+          { sportKey: call.sportKey, day: call.day, purpose: call.purpose },
+          {
+            notBefore: call.notBefore,
+            deduplicationId: `${call.job}-${call.sportKey}-${call.day}-${call.purpose}`,
+          },
+        );
+        if (!queued.ok) throw new Error(queued.reason);
+      }
+      return { status: "done", detail: { calls: calls.length } };
     },
   });
 }
@@ -178,7 +213,7 @@ export async function runFetchClosingOdds(payload: unknown, now: Date): Promise<
 
 export async function runFetchScores(payload: unknown, now: Date): Promise<JobOutcome> {
   const parsed = paidSchema.safeParse(payload);
-  if (!parsed.success || (parsed.data.purpose !== "closing" && parsed.data.purpose !== "retry")) throw new JobInputError("invalid_payload");
+  if (!parsed.success || (parsed.data.purpose !== "closing" && parsed.data.purpose !== "retry" && parsed.data.purpose !== "midday")) throw new JobInputError("invalid_payload");
   const { sportKey, day, purpose } = parsed.data;
   return runJob({
     job: "fetch-scores",

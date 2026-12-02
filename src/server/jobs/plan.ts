@@ -11,7 +11,7 @@ export type PlannedCall = {
   job: "fetch-odds" | "fetch-scores" | "fetch-closing-odds";
   sportKey: string;
   day: string;
-  purpose: "opening" | "closing" | "retry" | "prestart";
+  purpose: "opening" | "closing" | "retry" | "prestart" | "midday";
   notBefore: Date;
   markets?: Market[];
 };
@@ -92,6 +92,25 @@ export function planDay(input: {
   }
 
   return calls;
+}
+
+export function scoreRefreshCalls(input: {
+  now: Date;
+  leagues: { key: string }[];
+  events: PlanEvent[];
+}): PlannedCall[] {
+  const day = mskDate(input.now);
+  return input.leagues.flatMap((league) => {
+    const due = input.events.some((event) => needsScoreRetry(event, league.key, input.now));
+    if (!due) return [];
+    return [{
+      job: "fetch-scores" as const,
+      sportKey: league.key,
+      day,
+      purpose: "midday" as const,
+      notBefore: input.now,
+    }];
+  });
 }
 
 export function oddsRequestCost(markets: string[]): number {

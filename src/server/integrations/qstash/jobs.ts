@@ -11,6 +11,7 @@ export const JOBS = [
   "publish",
   "fetch-closing-odds",
   "fetch-scores",
+  "refresh-scores",
   "settle",
   "daily-report",
   "weekly-report",

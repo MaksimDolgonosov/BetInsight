@@ -1,6 +1,6 @@
 import "server-only";
 import { runAiConsensus, runAiPredict, runAiResearch, runAiVote } from "@/server/jobs/ai";
-import { runEvaluateModel, runFetchClosingOdds, runFetchOdds, runFetchScores, runPlanDay, runSyncEvents, runSyncSports } from "@/server/jobs/data";
+import { runEvaluateModel, runFetchClosingOdds, runFetchOdds, runFetchScores, runPlanDay, runRefreshScores, runSyncEvents, runSyncSports } from "@/server/jobs/data";
 import { runSettle } from "@/server/jobs/settle";
 import { runDailyReport, runPublish, runWeeklyReport } from "@/server/jobs/telegram";
 import type { JobOutcome } from "@/server/jobs/runner";
@@ -17,6 +17,7 @@ const DATA_JOBS = {
   "ai-vote": runAiVote,
   "ai-consensus": runAiConsensus,
   "fetch-scores": runFetchScores,
+  "refresh-scores": runRefreshScores,
   settle: runSettle,
   publish: runPublish,
   "daily-report": runDailyReport,

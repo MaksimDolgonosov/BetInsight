@@ -157,6 +157,7 @@
       "units": "{value} u",
       "ciShort": "95% CI: {low}–{high}",
       "forecastsCount": "{count} forecasts",
+      "countBreakdown": "{count} total; {decided} counted in hit rate and ROI (excluding voids and pending: {rest})",
       "candidatesCount": "{count} candidates",
       "eventsCount": "{count} events",
       "priceRange": "range {min}–{max}",
