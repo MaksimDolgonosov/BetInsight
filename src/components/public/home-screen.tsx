@@ -58,34 +58,40 @@ export async function HomeScreen({
                     <Image key={mark.name} src={mark.src} alt={mark.name} width={20} height={20} className="size-5" />
                   ))}
                 </span>
-                {since ? t("roiSince", { date: since }) : t("roiSeries")}
+                {since ? t("hitSince", { date: since }) : t("hitSeries")}
               </p>
               <p
-                className={`font-display leading-none font-semibold tracking-[-4px] ${block.roi == null ? "text-[64px] text-[var(--bi-text)]" : block.roi < 0 ? "text-[88px] text-[var(--bi-loss)] lg:text-[132px]" : "text-[88px] text-[var(--bi-accent)] lg:text-[132px]"}`}
+                className={`font-display leading-none font-semibold tracking-[-4px] ${block.hitRate == null ? "text-[64px] text-[var(--bi-text)]" : "text-[88px] text-[var(--bi-accent)] lg:text-[132px]"}`}
               >
-                {signedPercent(format, block.roi)}
+                {block.hitRate == null ? "—" : format.number(block.hitRate, { style: "percent", maximumFractionDigits: 0 })}
               </p>
               <p className="max-w-[470px] text-[15px] text-[var(--bi-text-2)]">
                 {block.decided === 0
                   ? t("roiCaptionEmpty")
-                  : t("roiCaption", {
-                      profit: signedNumber(format, block.profit, 1),
-                      count: format.number(block.count),
+                  : t("hitCaption", {
+                      profit: format.number(block.profit * (locale === "ru" ? 1000 : 100), {
+                        style: "currency",
+                        currency: locale === "ru" ? "RUB" : "USD",
+                        maximumFractionDigits: 0,
+                        signDisplay: "exceptZero",
+                      }),
+                      count: format.number(block.decided),
                     })}
               </p>
+              {block.hitRate != null && block.averagePrice != null && block.hitRate > 1 / block.averagePrice ? (
+                <p className="max-w-[470px] text-[13px] text-[var(--bi-text-3)]">
+                  {t("marketEdge", {
+                    market: format.number(1 / block.averagePrice, { style: "percent", maximumFractionDigits: 0 }),
+                    actual: format.number(block.hitRate, { style: "percent", maximumFractionDigits: 0 }),
+                  })}
+                </p>
+              ) : null}
             </div>
             <div className="grid grid-cols-2 border-t border-[var(--bi-border)]">
               <Mini
-                label={stats("hitRate")}
-                value={percent(format, block.hitRate)}
-                hint={
-                  block.hitRateLow == null || block.hitRateHigh == null
-                    ? "—"
-                    : stats("ciShort", {
-                        low: points(format, block.hitRateLow),
-                        high: `${points(format, block.hitRateHigh)}%`,
-                      })
-                }
+                label={t("roi")}
+                value={signedPercent(format, block.roi)}
+                hint={t("roiHint")}
               />
               <Mini
                 label={t("forecasts")}
@@ -522,11 +528,6 @@ function label(messages: Awaited<ReturnType<typeof getTranslations>>, key: strin
   return messages.has(key) ? messages(key) : key;
 }
 
-function percent(format: Awaited<ReturnType<typeof getFormatter>>, value: number | null) {
-  if (value == null) return "—";
-  return format.number(value, { style: "percent", maximumFractionDigits: 1 });
-}
-
 function odds(format: Awaited<ReturnType<typeof getFormatter>>, value: number | null | undefined) {
   if (value == null) return "—";
   return format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -548,8 +549,4 @@ function signedNumber(format: Awaited<ReturnType<typeof getFormatter>>, value: n
 function signedPoint(point: number | null) {
   if (point == null || !Number.isFinite(point)) return "";
   return point > 0 ? `+${point}` : String(point);
-}
-
-function points(format: Awaited<ReturnType<typeof getFormatter>>, value: number) {
-  return format.number(value * 100, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 }
