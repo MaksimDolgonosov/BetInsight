@@ -109,6 +109,22 @@ describe("public statistics", () => {
     expect(summary.combined.calibration.length).toBeGreaterThan(0);
   });
 
+  it("redraws the bank at 2, 1 and 0.5 units by confidence", () => {
+    const summary = summarize({
+      picks: [
+        pick({ id: "h", eventId: "h", track: "ai_pick", confidence: "high", status: "won", profitUnits: 1, publishedAt: "2026-11-01T12:00:00.000Z", settledAt: "2026-11-01T20:00:00.000Z" }),
+        pick({ id: "m", eventId: "m", track: "ai_pick", confidence: "medium", status: "lost", profitUnits: -1, publishedAt: "2026-11-02T12:00:00.000Z", settledAt: "2026-11-02T20:00:00.000Z" }),
+        pick({ id: "l", eventId: "l", track: "ai_pick", confidence: "low", status: "won", profitUnits: 0.8, publishedAt: "2026-11-03T12:00:00.000Z", settledAt: "2026-11-03T20:00:00.000Z" }),
+      ],
+      baselines: [],
+      votes: [],
+    });
+    expect(summary.aiPick.profit).toBeCloseTo(1.4);
+    expect(summary.aiPick.roi).toBeCloseTo(1.4 / 3.5);
+    expect(summary.aiPick.maxDrawdown).toBe(1);
+    expect(summary.aiPick.bank.map((point) => point.profit)).toEqual([2, 1, 1.4]);
+  });
+
   it("filters a slice and exports the current rows", () => {
     const filter = parseFilter({ track: "ai_pick", from: "2026-11-04", league: ["soccer_spain_la_liga"] });
     const summary = summarize({ picks, baselines, votes, filter });

@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/public/site-footer";
 import { SiteHeader } from "@/components/public/site-header";
 import { Link } from "@/i18n/navigation";
 import { summarize, type PublicPick } from "@/server/domain/stats/metrics";
+import { confidenceStake, suggestedProfit } from "@/server/domain/stats/stake";
 import type { PublicBoard, ScheduledForecast } from "@/server/stats/load";
 import { ArrowRight, Check, Hash, Lock, Send, ShieldCheck, Sparkles, Undo2, X } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -240,7 +241,7 @@ export async function HomeScreen({
                       className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-[12px] font-semibold ${confidenceClass(item.pick.confidence)}`}
                     >
                       <Sparkles className="size-3.5" />
-                      {item.pick.confidence ? label(confidence, item.pick.confidence) : "—"}
+                      {confidenceText(item.pick.confidence, confidence, t, format)}
                     </span>
                   </Link>
                   ),
@@ -295,7 +296,7 @@ export async function HomeScreen({
                   <span
                     className={`font-stat text-[15px] font-semibold ${pick.status === "won" ? "text-[var(--bi-win)]" : pick.status === "lost" ? "text-[var(--bi-loss)]" : "text-[var(--bi-text-2)]"}`}
                   >
-                    {signedNumber(format, pick.profitUnits ?? 0, 2)}
+                    {signedNumber(format, suggestedProfit(pick.profitUnits, pick.confidence), 2)}
                   </span>
                 </Link>
               ))
@@ -508,6 +509,19 @@ function pickName(pick: PublicPick, selections: Awaited<ReturnType<typeof getTra
 function scoreOf(pick: PublicPick, t: Awaited<ReturnType<typeof getTranslations>>) {
   if (pick.status === "void" || pick.homeScore == null || pick.awayScore == null) return t("postponed");
   return `${pick.homeScore}:${pick.awayScore}`;
+}
+
+function confidenceText(
+  value: string | null,
+  confidence: Awaited<ReturnType<typeof getTranslations>>,
+  t: Awaited<ReturnType<typeof getTranslations>>,
+  format: Awaited<ReturnType<typeof getFormatter>>,
+) {
+  if (!value) return "—";
+  return t("confidenceStake", {
+    label: label(confidence, value),
+    stake: format.number(confidenceStake(value), { maximumFractionDigits: 1 }),
+  });
 }
 
 function confidenceClass(value: string | null) {

@@ -74,6 +74,7 @@ export async function Statistics({
 
           {!board.available ? <p className="text-sm text-[var(--bi-text-3)]">{t("unavailable")}</p> : null}
           {block.smallSample ? <p className="text-sm text-[var(--bi-text-3)]">{t("sample")}</p> : null}
+          <p className="text-sm text-[var(--bi-text-3)]">{t("stakeHint")}</p>
 
           <section className="grid overflow-hidden rounded-[24px] border border-[var(--bi-border)] bg-[var(--bi-surface)] sm:grid-cols-2 xl:grid-cols-6">
             <Kpi label={t("roiYield")} value={signedPercent(format, block.roi)} hint={block.decided === 0 ? "—" : t("units", { value: signedNumber(format, block.profit, 1) })} valueClass={block.roi == null ? "text-[var(--bi-text)]" : block.roi < 0 ? "text-[var(--bi-loss)]" : "text-[var(--bi-accent)]"} />

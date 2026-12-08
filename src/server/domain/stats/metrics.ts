@@ -1,4 +1,5 @@
 import { MARKETS } from "@/server/domain/settings";
+import { stakeFor } from "@/server/domain/stats/stake";
 
 export type StatsTrack = "value" | "ai_pick";
 export type PickStatus = "pending" | "won" | "lost" | "void";
@@ -342,6 +343,7 @@ function block(rows: Array<{
   settledAt?: string | null;
   publishedAt?: string;
   closingPrice?: number | null;
+  confidence?: string | null;
 }>): MetricBlock {
   const won = rows.filter((row) => row.status === "won").length;
   const lost = rows.filter((row) => row.status === "lost").length;
@@ -350,8 +352,9 @@ function block(rows: Array<{
   const decided = won + lost;
   const settled = rows
     .filter((row) => row.status !== "pending")
-    .sort((left, right) => stamp(left).localeCompare(stamp(right)));
-  const stakes = decided;
+    .sort((left, right) => stamp(left).localeCompare(stamp(right)))
+    .map((row) => ({ ...row, profitUnits: (row.profitUnits ?? 0) * stakeFor(row) }));
+  const stakes = settled.reduce((sum, row) => sum + (row.status === "won" || row.status === "lost" ? stakeFor(row) : 0), 0);
   const profit = round(settled.reduce((sum, row) => sum + (row.profitUnits ?? 0), 0));
   const rate = decided === 0 ? null : won / decided;
   const interval = rate == null ? null : wilson(won, decided);

@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/public/site-header";
 import { Link } from "@/i18n/navigation";
 import { filterChoices } from "@/server/domain/stats/metrics";
 import type { PublicPick } from "@/server/domain/stats/metrics";
+import { confidenceStake, suggestedProfit } from "@/server/domain/stats/stake";
 import { loadPublicBoard } from "@/server/stats/load";
 import { Check, Undo2, X } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -106,7 +107,7 @@ export async function Forecasts({
                   <Match pick={item.pick} />
                   <Pick pick={item.pick} home={home} selections={selections} />
                   <span className={`inline-flex w-fit rounded-full px-2 py-1 text-[12px] font-semibold ${confidenceClass(item.pick.confidence)}`}>
-                    {item.pick.confidence ? label(confidence, item.pick.confidence) : "—"}
+                    {item.pick.confidence ? home("confidenceStake", { label: label(confidence, item.pick.confidence), stake: format.number(confidenceStake(item.pick.confidence), { maximumFractionDigits: 1 }) }) : "—"}
                   </span>
                 </Link>
               ))}
@@ -130,7 +131,7 @@ export async function Forecasts({
                     {status(pick.status)}
                   </span>
                   <span className={`w-[90px] font-stat text-[15px] font-semibold ${pick.status === "won" ? "text-[var(--bi-win)]" : pick.status === "lost" ? "text-[var(--bi-loss)]" : "text-[var(--bi-text-2)]"}`}>
-                    {signedNumber(format, pick.profitUnits ?? 0, 2)}
+                    {signedNumber(format, suggestedProfit(pick.profitUnits, pick.confidence), 2)}
                   </span>
                 </Link>
               ))}

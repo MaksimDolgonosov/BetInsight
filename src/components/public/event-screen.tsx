@@ -6,6 +6,7 @@ import { ReasoningTabs } from "@/components/public/reasoning-tabs";
 import { SiteFooter } from "@/components/public/site-footer";
 import { SiteHeader } from "@/components/public/site-header";
 import { Link } from "@/i18n/navigation";
+import { confidenceStake, suggestedProfit } from "@/server/domain/stats/stake";
 import type { MarketQuote, PublicEvent, ScheduledForecast } from "@/server/stats/load";
 import { ChevronRight, Sparkles } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -71,7 +72,7 @@ export async function EventScreen({ locale, event }: { locale: string; event: Pu
                 <Stat label={t("consensus")} value={percent(format, consensus)} />
                 <Stat label={t("aiProbability")} value={percent(format, pick.aiProb)} />
                 <Stat label={t("averageOdds")} value={odds(format, pick.averagePrice)} />
-                <Stat label={t("confidence")} value={pick.confidence ? label(confidence, pick.confidence) : "—"} />
+                <Stat label={t("confidence")} value={pick.confidence ? home("confidenceStake", { label: label(confidence, pick.confidence), stake: format.number(confidenceStake(pick.confidence), { maximumFractionDigits: 1 }) }) : "—"} />
               </div>
               <div className="flex flex-col gap-3">
                 <p className="text-[14px] font-medium">{t("probability", { pick: pickTitle(pick, t) })}</p>
@@ -85,7 +86,7 @@ export async function EventScreen({ locale, event }: { locale: string; event: Pu
                   {pick.llmModel ? <Meta>{pick.llmModel}</Meta> : null}
                   {pick.promptVersion ? <Meta>{t("prompt", { version: pick.promptVersion })}</Meta> : null}
                   <Meta>{t("published", { when: when(pick.publishedAt, format, home) })}</Meta>
-                  {pick.status !== "pending" ? <Meta>{t("result", { status: status(pick.status), profit: signedNumber(format, pick.profitUnits ?? 0, 2) })}</Meta> : null}
+                  {pick.status !== "pending" ? <Meta>{t("result", { status: status(pick.status), profit: signedNumber(format, suggestedProfit(pick.profitUnits, pick.confidence), 2) })}</Meta> : null}
                 </div>
               </div>
               <div className="flex flex-col gap-2 border-t border-[var(--bi-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
